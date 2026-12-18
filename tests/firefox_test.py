@@ -5,6 +5,8 @@ import ssl
 import subprocess
 import tempfile
 import threading
+import queue
+import urllib.parse
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -17,6 +19,11 @@ PACKAGE = ['manifest.json','plan.js','background.js','site.js','opening.html','p
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path.startswith('/result?'):
+            self.server.outcome.put(urllib.parse.unquote(self.path.split('?',1)[1]))
+            self.send_response(204)
+            self.end_headers()
+            return
         body = (ROOT / 'tests/fixture.html').read_bytes()
         self.send_response(200)
         self.send_header('Content-Type','text/html; charset=utf-8')
@@ -40,6 +47,26 @@ browser.runtime.onInstalled.addListener(async () => {
   await browser.tabs.create({url:browser.runtime.getURL('popup.html')});
 });
 """ % origin
+        files['popup.html'] = files['popup.html'].replace('</html>', '<script src="exercise.js"></script></html>')
+        files['exercise.js'] = """
+(async()=>{
+  const read=id=>document.getElementById(id);
+  const pause=()=>new Promise(resolve=>setTimeout(resolve,100));
+  const result=async value=>fetch('%s/result?'+encodeURIComponent(value));
+  try{
+    for(let i=0;i<60&&!read('site').textContent.includes('127.0.0.1');i++)await pause();
+    if(!read('site').textContent.includes('127.0.0.1'))throw Error('Missing fixture URL: '+read('message').textContent);
+    read('start').value='09:00'; read('end').value='11:00';
+    read('preview').click();
+    for(let i=0;i<185;i++){
+      await pause();
+      const status=read('message').textContent;
+      if(status && (status.includes('Test reached')||!read('preview').disabled))return await result(status);
+    }
+    await result('Timed out: '+read('message').textContent);
+  }catch(e){await result('Popup: '+e.message);}
+})();
+""" % origin
     with zipfile.ZipFile(path,'w') as archive:
         for name,source in files.items():
             archive.writestr(name,source)
@@ -50,6 +77,7 @@ def run(tmp):
                     '-keyout',str(key),'-out',str(cert),'-subj','/CN=127.0.0.1',
                     '-addext','subjectAltName=IP:127.0.0.1'], check=True,stderr=subprocess.DEVNULL)
     with ThreadingHTTPServer(('127.0.0.1',0),Page) as server:
+        server.outcome=queue.Queue()
         ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(cert,key)
         server.socket=ctx.wrap_socket(server.socket,server_side=True)
@@ -74,21 +102,10 @@ def run(tmp):
                     driver.switch_to.window(handle)
                     if driver.current_url.startswith(prefix):
                         return handle
-            popup=wait.until(lambda _:switch_to('moz-extension://'))
-            wait.until(lambda d:d.find_element('id','site').text.startswith(origin))
-            driver.execute_script("document.getElementById('start').value='09:00'; document.getElementById('end').value='11:00';")
-            driver.find_element('id','preview').click()
-            def result(d):
-                msg=d.find_element('id','message').text
-                return msg if 'Test reached' in msg else False
-            try:
-                driver.switch_to.window(popup)
-                print(wait.until(result),flush=True)
-            finally:
-                for h in driver.window_handles:
-                    driver.switch_to.window(h)
-                    print('Window:',driver.title,driver.find_element('tag name','body').text[:900],flush=True)
-            assert switch_to(origin)
+            status=server.outcome.get(timeout=35)
+            print('Firefox preview:', status, flush=True)
+            assert 'Test reached the participant form for 南-9' in status, status
+            assert wait.until(lambda _:switch_to(origin))
             assert driver.title.startswith('Offline test')
             assert 'Appointment now' in driver.find_element('tag name','body').text
             print('PASS preview reached the participant form without adding anyone or submitting.')
