@@ -11,7 +11,7 @@ assert.deepEqual(manifest.content_scripts[0].matches,manifest.host_permissions);
 assert(!read('background.js').includes('importScripts('));
 const date=Date.parse;
 const common=read('plan.js');
-const {calendar,makePlan,cleanURL,validateForm}=vm.runInNewContext(common+';({calendar,makePlan,cleanURL,validateForm})',{URL});
+const {calendar,makePlan,cleanURL,validateForm}=vm.runInNewContext(common+';({calendar,makePlan,cleanURL,validateForm})',{URL,browser:{runtime:{getManifest:()=>manifest}}});
 const valid={ids:['a','b'],public:'no',topic:'t',content:'c',phone:'p'};
 assert.equal(validateForm(valid),3);
 for(const diff of [{ids:['a']},{ids:['a','A']},{ids:Array.from('abcdefgh')},{public:''},{phone:''}]){
@@ -35,20 +35,26 @@ for(const diff of [{end:'13:01'},{end:'09:59'},{start:'20:00',end:'02:00'},{star
 assert.deepEqual([...makePlan({...params,people:6},Date.now()).rooms],[1,8,7]);
 assert.deepEqual([...makePlan({...params,people:7},Date.now()).rooms],[8,7]);
 assert.equal(cleanURL('https://seat.lib.bit.edu.cn/path?ticket=xyz#/room?code=abc'),'https://seat.lib.bit.edu.cn/path#/room');
-assert.throws(()=>cleanURL('https://seat.lib.bit.edu.cn.example.org/'));
+assert.equal(cleanURL('https://seatlib.bit.edu.cn/?ticket=DUMMY#/rooms?token=DUMMY'),'https://seatlib.bit.edu.cn/#/rooms');
+assert.deepEqual(manifest.host_permissions,['https://seatlib.bit.edu.cn/*','https://seat.lib.bit.edu.cn/*','http://seat.lib.bit.edu.cn/*']);
+for(const url of ['https://seat.lib.bit.edu.cn.example.org/','https://seatlib.bit.edu.cn.example.org/',
+ 'https://sso.bit.edu.cn/cas/login','https://seatlib.bit.edu.cn/api/cas/cas?ticket=DUMMY',
+ 'blob:https://seatlib.bit.edu.cn/path','http://seatlib.bit.edu.cn/','https://seatlib.bit.edu.cn:1234/','https://name@seatlib.bit.edu.cn/']){
+  assert.throws(()=>cleanURL(url));
+}
 console.log('PASS Beijing calendar, exact midnight, leap day, duration, capacity and URL checks');
 const storage=initial=>({data:initial,async get(keys){return structuredClone(this.data)},async set(add){Object.assign(this.data,structuredClone(add))},async remove(key){for(const k of [].concat(key))delete this.data[k]}});
 function simulation(test){
   let time=date('2026-12-01T03:00:00Z'),opened=0,alarm,onstartup,onMessage;
-  const entry='https://seat.lib.bit.edu.cn/region';
+  const entry=test==='legacy'?'https://seat.lib.bit.edu.cn/region':'https://seatlib.bit.edu.cn/region';
   const sender={tab:{id:123},frameId:0,url:entry};
   const popup={url:'moz-extension://test/popup.html'};
   const local=storage({entry}), session=storage({template:{ids:['DUMMY_A','DUMMY_B','DUMMY_C','DUMMY_D'],topic:'DUMMY topic',content:'DUMMY content',phone:'DUMMY phone',public:'no'}});
   const alarms={},browser={
-    storage:{local,session},permissions:{async contains(){return test!=='denied'}},action:{setBadgeText(){},setBadgeBackgroundColor(){}},
+    storage:{local,session},permissions:{async contains({origins}){assert.equal(origins[0],new URL(entry).origin+'/*');return test!=='denied'}},action:{setBadgeText(){},setBadgeBackgroundColor(){}},
     tabs:{onRemoved:{addListener(){}},async create(){opened++;return{id:123}},async update(){}},
     alarms:{onAlarm:{addListener(f){alarm=f}},create(n,v){alarms[n]=v.when},clear(n){delete alarms[n]}},
-    runtime:{getURL:n=>'moz-extension://test/'+n,onInstalled:{addListener(){}},onStartup:{addListener(f){onstartup=f}},onMessage:{addListener(f){onMessage=f}}}
+    runtime:{getManifest:()=>manifest,getURL:n=>'moz-extension://test/'+n,onInstalled:{addListener(){}},onStartup:{addListener(f){onstartup=f}},onMessage:{addListener(f){onMessage=f}}}
   };
   class Clock extends Date{static now(){return time}}
   const env={URL,Date:Clock,crypto:require('node:crypto'),browser,setTimeout:(fn,ms)=>{time+=ms;fn()}};
@@ -64,11 +70,11 @@ async function popupCheck(){
   const browser={storage:{local:sim.local,session:sim.session,onChanged:{addListener(){}}},
     permissions:{async request({origins}){assert.deepEqual([...origins],manifest.host_permissions);return granted}},
     tabs:{async query(){return [{id:15,url:sim.local.data.entry+'?ticket=DUMMY'}]},async sendMessage(id,m){return id===15&&m.type==='region'}},
-    runtime:{sendMessage:m=>sim.post(m,sim.popup)}};
+    runtime:{getManifest:()=>manifest,sendMessage:m=>sim.post(m,sim.popup)}};
   vm.runInNewContext(common+'\n'+read('popup.js'),{browser,document:{getElementById:el},Date:sim.env.Date,URL});
   await new Promise(resolve=>setImmediate(resolve));
   await el('save').onclick();assert.match(el('message').textContent,/needs access/);
-  granted=true;await el('save').onclick();assert.equal(sim.local.data.entry,'https://seat.lib.bit.edu.cn/region');
+  granted=true;await el('save').onclick();assert.equal(sim.local.data.entry,'https://seatlib.bit.edu.cn/region');
   assert.equal(el('visit').textContent,'2026-12-03');
   el('start').value='09:00';el('end').value='13:00';
   await el('settings').onsubmit({preventDefault(){}});
@@ -97,6 +103,9 @@ async function workflow(name,disabled,want,preview=false){
     if(['cancel','restart','late'].includes(name)){assert.equal(sim.opened(),0);return;}
   }
   assert.equal(sim.opened(),1);
+  for(const url of ['https://sso.bit.edu.cn/cas/login','https://seatlib.bit.edu.cn/api/cas/cas','https://seatlib.bit.edu.cn.example.org/']){
+    assert.equal(await post({type:'poll'},{tab:{id:123},frameId:0,url}),null);
+  }
   let page=0,chosen=1,selectedDate=false,bookings=[],stepClicks=0;
   let start=480,end=600;
   const stamp=preview?'12-02':'12-03';
@@ -158,6 +167,7 @@ async function workflow(name,disabled,want,preview=false){
   await popupCheck();
   const keys=[1,2,9,8,7];
   for(let i=0;i<=keys.length;i++)await workflow('fallback '+i,keys.slice(0,i),keys[i]);
+  await workflow('legacy',[],1);
   await workflow('test',[],null,true);
   await workflow('conflict',[],2);
   for(const name of ['denied','missing','cancel','restart','late','date','changed','wrongsummary','public','badmember'])await workflow(name,[],null);

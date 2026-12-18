@@ -2,12 +2,13 @@
   "manifest_version": 3,
   "name": "BIT Midnight Rooms · Firefox",
   "description": "One scheduled seminar-room attempt at 徐特立馆, using the current browser session.",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "permissions": [
     "alarms",
     "storage"
   ],
   "host_permissions": [
+    "https://seatlib.bit.edu.cn/*",
     "https://seat.lib.bit.edu.cn/*",
     "http://seat.lib.bit.edu.cn/*"
   ],
@@ -25,6 +26,7 @@
   "content_scripts": [
     {
       "matches": [
+        "https://seatlib.bit.edu.cn/*",
         "https://seat.lib.bit.edu.cn/*",
         "http://seat.lib.bit.edu.cn/*"
       ],
@@ -32,7 +34,10 @@
         "plan.js",
         "site.js"
       ],
-      "run_at": "document_idle"
+      "run_at": "document_idle",
+      "exclude_matches": [
+        "https://seatlib.bit.edu.cn/api/cas/*"
+      ]
     }
   ],
   "browser_specific_settings": {

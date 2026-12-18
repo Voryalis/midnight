@@ -43,10 +43,10 @@ $('forget').onclick=async()=>{
 };
 $('save').onclick=async()=>{
   try{
-    const granted=await browser.permissions.request({origins:['https://seat.lib.bit.edu.cn/*','http://seat.lib.bit.edu.cn/*']});
-    if(!granted)throw Error('Firefox needs access to seat.lib.bit.edu.cn to read the booking form.');
+    const granted=await browser.permissions.request({origins:bookingOrigins()});
+    if(!granted)throw Error('Firefox needs access to the BIT booking site to read the booking form.');
     const [tab]=await browser.tabs.query({currentWindow:true,active:true});
-    if(!tab?.url)throw Error('Open the BIT reservation page on seat.lib.bit.edu.cn first.');
+    if(!tab?.url)throw Error('Open the BIT reservation page after signing in first.');
     const entry=cleanURL(tab.url);
     const valid=await browser.tabs.sendMessage(tab.id,{type:'region'}).catch(()=>false);
     if(valid!==true)throw Error('Region selection not detected. Reload that page after installing the extension.');

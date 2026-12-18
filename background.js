@@ -30,10 +30,11 @@ async function openDue(id){
 }
 async function schedule(m){
   const {job,entry}=await state();
-  if(!await browser.permissions.contains({origins:['https://seat.lib.bit.edu.cn/*']}))
-    throw Error('Allow BIT site access in Firefox, then reload Region selection.');
   if(job)throw Error('An attempt is already active.');
   if(!entry)throw Error('Save the Region selection page first.');
+  const saved=bookingURL(entry);
+  if(!await browser.permissions.contains({origins:[saved.protocol+'//'+saved.hostname+'/*']}))
+    throw Error('Allow access to the saved BIT site in Firefox, then reload Region selection.');
   const p=makePlan(m.params,Date.now(),m.type==='preview');
   if(!p.preview&&p.visit!==m.displayDate)throw Error('The date changed. Reopen this panel.');
   if(!p.preview){
@@ -85,7 +86,8 @@ async function handle(m,sender){
     return {ok:true};
   }
   const {job}=await state();
-  if(!job||!sender.tab||sender.tab.id!==job.tab||sender.frameId!==0||new URL(sender.url).hostname!=='seat.lib.bit.edu.cn')return null;
+  if(!job||!sender.tab||sender.tab.id!==job.tab||sender.frameId!==0)return null;
+  try { bookingURL(sender.url); } catch { return null; }
   if(m.type==='poll')return Date.now()<=job.until?job:null;
   if(job.id!==m.id||job.state!==m.state||Date.now()>job.until)return null;
   if(m.type==='stop'){await finish(m.why,m.mark||'!');return true;}

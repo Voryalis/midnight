@@ -39,8 +39,8 @@ def build(path, origin=None, scheduled=False):
         manifest['content_scripts'][0]['matches'] = manifest['host_permissions']
         manifest['background']['scripts'].append('open-test.js')
         files['manifest.json'] = json.dumps(manifest)
-        files['plan.js'] = files['plan.js'].replace("u.hostname!=='seat.lib.bit.edu.cn'||u.port",f"u.origin!=='{origin}'")
-        files['background.js'] = files['background.js'].replace('seat.lib.bit.edu.cn','127.0.0.1')
+        # Firefox match patterns have no port. Restrict the fixture to this server's actual origin.
+        files['plan.js'] = files['plan.js'].replace("u.port||", f"u.origin!=='{origin}'||").replace("u.origin+'/*'", "'https://127.0.0.1/*'")
         if scheduled:
             # Preserve the Beijing target date. Compress only the wait for the mock release.
             files['plan.js'] = files['plan.js'].replace('at:preview?now:next,','at:preview?now:now+4000,')

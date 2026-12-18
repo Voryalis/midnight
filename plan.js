@@ -18,10 +18,18 @@ function makePlan(params,now,preview=false){
   const rooms=ROOMS.filter(([,c])=>c>=people).map(([n])=>n);
   return {...calendar(now,preview),start,end,people,rooms,preview};
 }
-function cleanURL(url){
+function bookingOrigins(){
+  return browser.runtime.getManifest().host_permissions;
+}
+function bookingURL(url){
   const u=new URL(url);
-  if(!['http:','https:'].includes(u.protocol)||u.hostname!=='seat.lib.bit.edu.cn'||u.port||u.username||u.password)
-    throw Error('Open Region selection at seat.lib.bit.edu.cn in this browser.');
+  if(!['http:','https:'].includes(u.protocol)||u.port||u.username||u.password||!bookingOrigins().includes(u.origin+'/*')||
+      /^[/]api[/]cas(?:[/]|$)/i.test(u.pathname))
+    throw Error('Finish signing in and open Region selection on the BIT booking site.');
+  return u;
+}
+function cleanURL(url){
+  const u=bookingURL(url);
   const hash=u.hash.split('?')[0];
   u.search='';u.hash=/^#\/?[a-zA-Z0-9_/-]{1,120}$/.test(hash)?hash:'';
   if(/;|token|ticket|sessionid|oauth|login|[0-9a-z_-]{40}/i.test(u.pathname+u.hash))
