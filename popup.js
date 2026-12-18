@@ -49,7 +49,7 @@ $('save').onclick=async()=>{
     if(!tab?.url)throw Error('Open the BIT reservation page after signing in first.');
     const entry=cleanURL(tab.url);
     const valid=await browser.tabs.sendMessage(tab.id,{type:'region'}).catch(()=>false);
-    if(valid!==true)throw Error('Region selection not detected. Reload that page after installing the extension.');
+    if(valid!==true)throw Error('Open the booking home page or Region selection. Reload it after installing the extension.');
     await browser.storage.local.set({entry,last:'Page saved. Test before arming.'});
     $('setup').open=false;$('participant').open=true;await load();
   }catch(e){say(e.message);}

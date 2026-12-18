@@ -28,6 +28,10 @@ function selected(e){
 }
 const currentText=()=>text(document.body);
 const region=()=>/regionselection|区域选择|选择区域|chooseschool|选择校区/.test(currentText())&&pick(/^徐特立馆$/);
+function seminarTile(){
+  if(location.pathname!=='/h5/index.html'||location.hash!=='#/home')return null;
+  return pick(/^(?:seminarroomreservation|研讨间预约)$/);
+}
 const slider=()=>/seminarroomappointments|研讨间预约|selectatime|选择时间/.test(currentText())&&readTimes();
 const school=()=>pick(/^徐特立馆$/),floor=()=>pick(/^一层$/);
 const confirmButton=()=>pick(/^(?:confirm|确定|确认)$/);
@@ -113,7 +117,13 @@ async function advance(p,button,extra,verify){
   button.click();await sleep(220);return next;
 }
 async function regionStep(p){
-  await wait(region,'Region selection unavailable. Check your login and saved page.');
+  await wait(()=>region()||seminarTile(),'Region selection unavailable. Check your login and saved page.');
+  if(!region()){
+    const tile=seminarTile();
+    check(enabled(tile),'Seminar room reservation is unavailable.');
+    tile.click();
+    await wait(region,'The seminar room link did not open Region selection.');
+  }
   await choose(school,'徐特立馆');
   await choose(floor,'一层');
   await choose(()=>dateButton(p),'Tomorrow '+p.visit);
@@ -275,7 +285,7 @@ async function checkResult(p){
   if(success)await request(p,'stop',{why:'Site reported success · 南-'+p.room+' · '+p.visit+' · '+p.start+'–'+p.end+'. Verify 我的预约.',mark:'OK'});
 }
 browser.runtime.onMessage.addListener(message=>{
-  if(message.type==='region')return Promise.resolve(!!region());
+  if(message.type==='region')return Promise.resolve(!!(region()||seminarTile()));
   return false;
 });
 (async()=>{

@@ -44,7 +44,7 @@ def build(path, origin=None, scheduled=False):
         if scheduled:
             # Preserve the Beijing target date. Compress only the wait for the mock release.
             files['plan.js'] = files['plan.js'].replace('at:preview?now:next,','at:preview?now:now+4000,')
-        route = origin + ('/schedule' if scheduled else '/region')
+        route = origin + ('/schedule' if scheduled else '/h5/index.html#/home')
         files['open-test.js'] = """
 browser.runtime.onInstalled.addListener(async () => {
   await browser.storage.local.set({entry:'%s',last:'',job:null});
@@ -114,7 +114,7 @@ def run(tmp):
                     if driver.current_url.startswith(prefix):
                         return handle
             for scheduled in (False,True):
-                mode='schedule' if scheduled else 'region'
+                mode='schedule' if scheduled else 'home'
                 fixture=tmp/(mode+'.xpi')
                 build(fixture,origin,scheduled)
                 ext=driver.install_addon(str(fixture),temporary=True)
@@ -122,7 +122,7 @@ def run(tmp):
                 print('Firefox '+mode+':',status,flush=True)
                 expected='Site reported success · 南-9' if scheduled else 'Test reached the participant form for 南-9'
                 assert expected in status,status
-                assert wait.until(lambda _:switch_to(origin+'/'+mode))
+                assert wait.until(lambda _:switch_to(origin+('/schedule' if scheduled else '/h5/index.html')))
                 if scheduled:
                     assert driver.title.endswith('confirmed')
                     assert 'Mock booking only' in driver.find_element('tag name','body').text

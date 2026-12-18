@@ -9,7 +9,11 @@ const scheduled=location.pathname==='/schedule';
 const visit=new Date(Date.now()+(scheduled?56:32)*3600000).toISOString().slice(0,10);
 const dateButton='<button onclick="this.classList.add(\'active\')">'+visit.slice(5)+' Tomorrow</button>';
 const rooms='<button disabled>南-1(6人间)</button><button disabled>南-2(5人间)</button><button onclick="this.classList.add(\'active\')">南-9(5人间)</button>';
+if(scheduled)showRegion();
+else stage.innerHTML='<button>Seat reservation</button><button onclick="showRegion()">Seminar room reservation</button><button>often reservation</button>';
+function showRegion(){
 stage.innerHTML='<h1>Region selection</h1><button class="active">徐特立馆</button><button class="active">一层</button>'+dateButton+rooms+'<button onclick="sliderPage()">Confirm</button>';
+}
 function sliderPage(){
   stage.innerHTML='<h1>Seminar room appointments</h1>'+rooms+dateButton+
     '<input type="range" min="480" max="1320" step="15" value="480"><input type="range" min="480" max="1320" step="15" value="600">'+

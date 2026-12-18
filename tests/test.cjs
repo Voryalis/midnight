@@ -35,6 +35,7 @@ for(const diff of [{end:'13:01'},{end:'09:59'},{start:'20:00',end:'02:00'},{star
 assert.deepEqual([...makePlan({...params,people:6},Date.now()).rooms],[1,8,7]);
 assert.deepEqual([...makePlan({...params,people:7},Date.now()).rooms],[8,7]);
 assert.equal(cleanURL('https://seat.lib.bit.edu.cn/path?ticket=xyz#/room?code=abc'),'https://seat.lib.bit.edu.cn/path#/room');
+assert.equal(cleanURL('https://seatlib.bit.edu.cn/h5/index.html#/home'),'https://seatlib.bit.edu.cn/h5/index.html#/home');
 assert.equal(cleanURL('https://seatlib.bit.edu.cn/?ticket=DUMMY#/rooms?token=DUMMY'),'https://seatlib.bit.edu.cn/#/rooms');
 assert.deepEqual(manifest.host_permissions,['https://seatlib.bit.edu.cn/*','https://seat.lib.bit.edu.cn/*','http://seat.lib.bit.edu.cn/*']);
 for(const url of ['https://seat.lib.bit.edu.cn.example.org/','https://seatlib.bit.edu.cn.example.org/',
