@@ -5,8 +5,9 @@
 <div id="stage"></div>
 <script>
 const stage=document.getElementById('stage');
-const tomorrow=new Date(Date.now()+32*3600000).toISOString().slice(0,10);
-const dateButton='<button onclick="this.classList.add(\'active\')">'+tomorrow.slice(5)+' Tomorrow</button>';
+const scheduled=location.pathname==='/schedule';
+const visit=new Date(Date.now()+(scheduled?56:32)*3600000).toISOString().slice(0,10);
+const dateButton='<button onclick="this.classList.add(\'active\')">'+visit.slice(5)+' Tomorrow</button>';
 const rooms='<button disabled>南-1(6人间)</button><button disabled>南-2(5人间)</button><button onclick="this.classList.add(\'active\')">南-9(5人间)</button>';
 stage.innerHTML='<h1>Region selection</h1><button class="active">徐特立馆</button><button class="active">一层</button>'+dateButton+rooms+'<button onclick="sliderPage()">Confirm</button>';
 function sliderPage(){
@@ -21,12 +22,31 @@ function sliderPage(){
 }
 function participants(){
   stage.oninput=null;
-  stage.innerHTML='<h1>Seminar room appointments</h1><p>Appointment time '+tomorrow+' 09:00–11:00</p><p>Book a room 徐特立馆-一层-南-9(5人间)</p>'+
+  stage.innerHTML='<h1>Seminar room appointments</h1><p>Appointment time '+visit+' 09:00–11:00</p><p>Book a room 徐特立馆-一层-南-9(5人间)</p>'+
     '<section><input placeholder="请输入成员学工号"><button>Add</button><div>Participating members (可添加2-7人)</div></section>'+
     '<div><span>Topic</span><input></div><div><span>Application content</span><textarea></textarea></div><div><span>Phone</span><input type="tel"></div>'+
-    '<label><input type="radio" name="p">Yes</label><label><input type="radio" name="p">No</label><button>Appointment now</button>';
-  for(const button of stage.querySelectorAll('button')){
-    button.onclick=()=>{document.title='Unexpected participant interaction'};
+    '<label><input type="radio" name="p" checked>Yes</label><label><input type="radio" name="p">No</label><button>Appointment now</button>';
+  const [add,submit]=stage.querySelectorAll('button');
+  if(!scheduled){
+    add.onclick=submit.onclick=()=>{document.title='Unexpected participant interaction'};
+    return;
   }
+  const [member,topic,phone]=stage.querySelectorAll('input:not([type=radio])');
+  const added=[];
+  add.onclick=()=>{
+    added.push(member.value);
+    const chip=document.createElement('span');
+    chip.textContent=member.value;
+    member.parentElement.append(chip);
+    member.value='';
+  };
+  submit.onclick=()=>{
+    const expected=added.join(',')==='TEST-A,TEST-B'&&topic.value==='Sample topic'&&
+      stage.querySelector('textarea').value==='Mock session'&&phone.value==='00000000000'&&
+      stage.querySelectorAll('input[type=radio]')[1].checked;
+    if(!expected){document.title='Bad test values';return;}
+    document.title='Offline test • confirmed';
+    stage.innerHTML='<h1>预约成功</h1><p>Mock booking only</p>';
+  };
 }
 </script>

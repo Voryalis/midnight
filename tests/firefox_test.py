@@ -30,7 +30,7 @@ class Page(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-def build(path, origin=None):
+def build(path, origin=None, scheduled=False):
     files = {name:(ROOT/name).read_text() for name in PACKAGE}
     if origin:
         # Only the disposable test copy can access the fixture. The production files stay unchanged.
@@ -41,12 +41,16 @@ def build(path, origin=None):
         files['manifest.json'] = json.dumps(manifest)
         files['plan.js'] = files['plan.js'].replace("u.hostname!=='seat.lib.bit.edu.cn'||u.port",f"u.origin!=='{origin}'")
         files['background.js'] = files['background.js'].replace('seat.lib.bit.edu.cn','127.0.0.1')
+        if scheduled:
+            # Preserve the Beijing target date. Compress only the wait for the mock release.
+            files['plan.js'] = files['plan.js'].replace('at:preview?now:next,','at:preview?now:now+4000,')
+        route = origin + ('/schedule' if scheduled else '/region')
         files['open-test.js'] = """
 browser.runtime.onInstalled.addListener(async () => {
-  await browser.storage.local.set({entry:'%s/region'});
+  await browser.storage.local.set({entry:'%s',last:'',job:null});
   await browser.tabs.create({url:browser.runtime.getURL('popup.html')});
 });
-""" % origin
+""" % route
         files['popup.html'] = files['popup.html'].replace('</html>', '<script src="exercise.js"></script></html>')
         files['exercise.js'] = """
 (async()=>{
@@ -67,6 +71,16 @@ browser.runtime.onInstalled.addListener(async () => {
   }catch(e){await result('Popup: '+e.message);}
 })();
 """ % origin
+        if scheduled:
+            files['exercise.js'] = files['exercise.js'].replace("read('preview').click();", """
+    read('ids').value='TEST-A TEST-B';
+    read('ids').dispatchEvent(new Event('input'));
+    read('topic').value='Sample topic';
+    read('content').value='Mock session';
+    read('phone').value='00000000000';
+    read('public').value='no';
+    read('arm').click();
+    """)
     with zipfile.ZipFile(path,'w') as archive:
         for name,source in files.items():
             archive.writestr(name,source)
@@ -94,21 +108,31 @@ def run(tmp):
             ident=driver.install_addon(str(pkg),temporary=True)
             print('Original add-on installed:',ident,flush=True)
             driver.uninstall_addon(ident)
-            fixture=tmp/'loopback.xpi'
-            build(fixture,origin)
-            driver.install_addon(str(fixture),temporary=True)
             def switch_to(prefix):
                 for handle in driver.window_handles:
                     driver.switch_to.window(handle)
                     if driver.current_url.startswith(prefix):
                         return handle
-            status=server.outcome.get(timeout=35)
-            print('Firefox preview:', status, flush=True)
-            assert 'Test reached the participant form for 南-9' in status, status
-            assert wait.until(lambda _:switch_to(origin))
-            assert driver.title.startswith('Offline test')
-            assert 'Appointment now' in driver.find_element('tag name','body').text
-            print('PASS preview reached the participant form without adding anyone or submitting.')
+            for scheduled in (False,True):
+                mode='schedule' if scheduled else 'region'
+                fixture=tmp/(mode+'.xpi')
+                build(fixture,origin,scheduled)
+                ext=driver.install_addon(str(fixture),temporary=True)
+                status=server.outcome.get(timeout=40)
+                print('Firefox '+mode+':',status,flush=True)
+                expected='Site reported success · 南-9' if scheduled else 'Test reached the participant form for 南-9'
+                assert expected in status,status
+                assert wait.until(lambda _:switch_to(origin+'/'+mode))
+                if scheduled:
+                    assert driver.title.endswith('confirmed')
+                    assert 'Mock booking only' in driver.find_element('tag name','body').text
+                    print('PASS accelerated schedule with dummy member IDs, application details and Public No.')
+                else:
+                    assert driver.title.startswith('Offline test')
+                    assert 'Appointment now' in driver.find_element('tag name','body').text
+                    print('PASS preview reached the participant form without adding anyone or submitting.')
+                driver.uninstall_addon(ext)
+                driver.switch_to.window(driver.window_handles[0])
         server.shutdown()
 
 if __name__=='__main__':
