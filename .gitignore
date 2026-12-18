@@ -1,0 +1,19 @@
+# Local configuration and browser data
+.env
+.env.*
+*.local
+*.local.*
+/profile/
+/profiles/
+*.sqlite*
+*.har
+/screenshots/
+
+# Build and test output
+*.zip
+*.xpi
+/dist/
+/web-ext-artifacts/
+/coverage/
+/node_modules/
+*.log
