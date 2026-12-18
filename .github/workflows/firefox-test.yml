@@ -1,0 +1,21 @@
+name: Firefox integration test
+on:
+  push:
+    branches: [test/firefox-integration]
+permissions:
+  contents: read
+jobs:
+  firefox:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: node tests/test.cjs
+      - run: firefox --version && geckodriver --version
+      - name: Exercise Firefox against a loopback-only booking fixture
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet selenium==4.32.0
+          "$RUNNER_TEMP/venv/bin/python" tests/firefox_test.py
