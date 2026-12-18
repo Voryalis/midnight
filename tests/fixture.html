@@ -1,20 +1,31 @@
 <!doctype html>
 <meta charset="utf-8">
 <title>Offline test • no BIT connection</title>
-<style>button.active { background: rgb(44,211,219) } button{padding:10px}</style>
+<style>.tile, .campus{display:inline-block;padding:8px}.tile small{display:block}.chosen,button.active { background: rgb(44,211,219) } button{padding:10px}</style>
 <div id="stage"></div>
 <script>
 const stage=document.getElementById('stage');
 const scheduled=location.pathname==='/schedule';
 const visit=new Date(Date.now()+(scheduled?56:32)*3600000).toISOString().slice(0,10);
-const dateButton='<button onclick="this.classList.add(\'active\')">'+visit.slice(5)+' Tomorrow</button>';
+const earlier=new Date(Date.parse(visit)-86400000).toISOString().slice(5,10);
+const dateButton=`<section class="dates">
+  <div class="tile chosen" onclick="selectDate(this)"><span>${earlier}</span><small>Tomorrow</small></div>
+  <div class="tile" onclick="selectDate(this)"><span>${visit.slice(5)}</span><small>After tomorrow</small></div>
+</section>`;
+function selectDate(tile){
+  for(const option of tile.parentElement.children)option.classList.toggle('chosen',option===tile);
+}
+function targetSelected(){
+  return document.querySelector('.tile.chosen span')?.innerText===visit.slice(5);
+}
 const rooms='<button disabled>南-1(6人间)</button><button disabled>南-2(5人间)</button><button onclick="this.classList.add(\'active\')">南-9(5人间)</button>';
 if(scheduled)showRegion();
 else stage.innerHTML='<button>Seat reservation</button><button onclick="showRegion()">Seminar room reservation</button><button>often reservation</button>';
 function showRegion(){
-stage.innerHTML='<h1>Region selection</h1><button class="active">徐特立馆</button><button class="active">一层</button>'+dateButton+rooms+'<button onclick="sliderPage()">Confirm</button>';
+stage.innerHTML='<h1>Region selection</h1>'+dateButton+'<div class="campus chosen"><span>徐特立馆</span><i></i></div><div>Review <span>一层</span> floor plan</div><button class="active">一层</button>'+rooms+'<button onclick="sliderPage()">Confirm</button>';
 }
 function sliderPage(){
+  if(!targetSelected())return;
   stage.innerHTML='<h1>Seminar room appointments</h1>'+rooms+dateButton+
     '<input type="range" min="480" max="1320" step="15" value="480"><input type="range" min="480" max="1320" step="15" value="600">'+
     '<div id="times"></div><button onclick="participants()">Confirm</button>';
@@ -25,6 +36,7 @@ function sliderPage(){
   stage.oninput=refresh;refresh();
 }
 function participants(){
+  if(!targetSelected())return;
   stage.oninput=null;
   stage.innerHTML='<h1>Seminar room appointments</h1><p>Appointment time '+visit+' 09:00–11:00</p><p>Book a room 徐特立馆-一层-南-9(5人间)</p>'+
     '<section><input placeholder="请输入成员学工号"><button>Add</button><div>Participating members (可添加2-7人)</div></section>'+

@@ -3,6 +3,8 @@
 <header><span>徐特立馆 &nbsp; / &nbsp; 一层</span><span>BEIJING · UTC+8</span></header>
 <h1>Midnight booking</h1>
 <section><div>Open booking page <b id="release"></b></div><div>Reserve for <b id="visit"></b></div></section>
+<p id="message" role="status"></p>
+<button type="button" id="statusTab">Open status in tab</button>
 <form id="settings" autocomplete="off">
 <div class="grid">
 <label>Start<input required type="time" id="start"></label>
@@ -20,9 +22,9 @@
 <div class="grid"><label>Phone<input id="phone" type="tel"></label><label>Public<select id="public"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select></label></div>
 <small>Only use IDs of people attending with you. Data stays in extension session storage until cleared or Firefox restarts. A live run sends it to the BIT booking form.</small>
 <button type="button" id="forget">Forget details</button></details>
-<p id="message" role="status"></p>
+
 <button type="submit" id="arm">Arm one midnight attempt</button>
-<button type="button" id="preview">Test tomorrow’s form without submitting</button>
+<button type="button" id="preview">Test without submitting</button>
 <button type="button" id="cancel" hidden>Cancel scheduled attempt</button>
 </form>
 <footer>Keep Firefox running and the computer awake. The test uses tomorrow’s date and stops before adding members or clicking Appointment now. Check 我的预约 for the result.</footer>

@@ -2,6 +2,9 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
 for(const f of ['plan.js','site.js','popup.js','background.js'])new vm.Script(read(f));
+for(const file of ['popup.html','status.html']){
+  for(const [,asset] of read(file).matchAll(/(?:src|href)="([^"]+)"/g))assert(read(asset).length);
+}
 const manifest=JSON.parse(read('manifest.json'));
 assert(!manifest.permissions.includes('cookies'));
 assert(!manifest.background.service_worker);
@@ -67,13 +70,15 @@ function simulation(test){
 async function popupCheck(){
   const sim=simulation(), ids=new Map([...read('popup.html').matchAll(/ id="([^"]+)"/g)].map(([,id])=>[id,{value:'',reportValidity:()=>true}]));
   const el=k=>ids.get(k);
-  let granted=false;
+  let granted=false,openedStatus=false;
   const browser={storage:{local:sim.local,session:sim.session,onChanged:{addListener(){}}},
     permissions:{async request({origins}){assert.deepEqual([...origins],manifest.host_permissions);return granted}},
-    tabs:{async query(){return [{id:15,url:sim.local.data.entry+'?ticket=DUMMY'}]},async sendMessage(id,m){return id===15&&m.type==='region'}},
-    runtime:{getManifest:()=>manifest,sendMessage:m=>sim.post(m,sim.popup)}};
+    tabs:{async create({url}){openedStatus=url==='moz-extension://test/status.html'},async query(){return [{id:15,url:sim.local.data.entry+'?ticket=DUMMY'}]},async sendMessage(id,m){return id===15&&m.type==='region'}},
+    runtime:{getURL:n=>'moz-extension://test/'+n,getManifest:()=>manifest,sendMessage:m=>sim.post(m,sim.popup)}};
   vm.runInNewContext(common+'\n'+read('popup.js'),{browser,document:{getElementById:el},Date:sim.env.Date,URL});
   await new Promise(resolve=>setImmediate(resolve));
+  await el('statusTab').onclick();assert(openedStatus);
+  assert.match(el('preview').textContent,/2026-12-02/);
   await el('save').onclick();assert.match(el('message').textContent,/needs access/);
   granted=true;await el('save').onclick();assert.equal(sim.local.data.entry,'https://seatlib.bit.edu.cn/region');
   assert.equal(el('visit').textContent,'2026-12-03');
@@ -82,6 +87,12 @@ async function popupCheck(){
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(sim.local.data.job.visit,'2026-12-03');assert.equal(el('arm').disabled,true);
   await el('cancel').onclick();assert.equal(sim.local.data.job,null);
+  const statusFields={message:{},copied:{},copy:{}};
+  const status={browser,document:{getElementById:key=>statusFields[key]},navigator:{clipboard:{writeText:async s=>{assert.equal(s,sim.local.data.last)}}}};
+  vm.runInNewContext(read('status.js'),status);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(statusFields.message.textContent,sim.local.data.last);
+  await statusFields.copy.onclick();assert.equal(statusFields.copied.textContent,'Copied.');
   await el('forget').onclick();assert.equal(sim.session.data.template,undefined);
   assert(!JSON.stringify(sim.local.data).includes('DUMMY'));
   console.log('PASS Firefox popup, permission, scheduling, cancellation and clearing session data');
@@ -116,10 +127,13 @@ async function workflow(name,disabled,want,preview=false){
     closest:q=>q.startsWith(':disabled')&&off?{}:null,contains:()=>false,click
   });
   const units=[[1,6],[2,5],[9,5],[8,8],[7,8]].map(([n,c])=>mk('南-'+n+'('+c+'人间)',()=>chosen===n,()=>chosen=n,disabled.includes(n)));
-  const dateEl=mk((name==='date'?'12-04':stamp)+' Tomorrow',()=>selectedDate,()=>selectedDate=true);
+  const relative=name==='after'?'After tomorrow':name==='cn'?'后天':name==='today'?'Today':'Tomorrow';
+  const dateEl=mk((name==='date'?'12-04':stamp)+' '+relative,()=>selectedDate,()=>{if(name!=='unselected')selectedDate=true});
+  const otherDay=mk('12-01 Tomorrow',()=>!selectedDate,()=>{throw Error('Selected wrong date')});
+  const dates=name==='ambiguous'?[dateEl,mk(stamp+' After tomorrow')]:[otherDay,dateEl];
   const confirm=mk('Confirm',undefined,()=>{stepClicks++;page++});
-  const region=[mk('徐特立馆',()=>true),mk('一层',()=>true),dateEl,...units,confirm];
-  const slider=[dateEl,...units,confirm];
+  const region=[mk('徐特立馆',()=>true),mk('一层',()=>true),...dates,...units,confirm];
+  const slider=[...dates,...units,confirm];
   class Input{
     constructor(index){this.index=index;Object.assign(this,mk(''),{type:index===2?'text':'range',name:index===2?'participant':'time',tagName:'INPUT',
       validity:{valid:true},step:'15',getAttribute:()=>null,focus(){},blur(){},dispatchEvent(){},matches:q=>q==='input[type=range]'&&index!==2,getBoundingClientRect:()=>({left:index*100,width:10,top:0,height:10})});}
@@ -159,6 +173,8 @@ async function workflow(name,disabled,want,preview=false){
   await vm.runInNewContext(common+'\n'+read('site.js'),context);
   assert.deepEqual(bookings,want?[want]:[],name+' '+local.data.last);
   if(preview){assert.equal(stepClicks,2);assert.equal(added.length,0);assert.match(local.data.last,/Test reached/);}
+  if(name==='unselected')assert.match(local.data.last,/region.*date.*selected/is);
+  if(['date','ambiguous','unselected'].includes(name))assert.equal(stepClicks,0);
   if(want)assert.match(local.data.last,/success/);
   assert(!JSON.stringify(local.data).includes('DUMMY'));
   assert.equal(local.data.job,null);
@@ -168,9 +184,12 @@ async function workflow(name,disabled,want,preview=false){
   await popupCheck();
   const keys=[1,2,9,8,7];
   for(let i=0;i<=keys.length;i++)await workflow('fallback '+i,keys.slice(0,i),keys[i]);
+  await workflow('after',[],null,true);
+  await workflow('cn',[],1);
+  await workflow('today',[],1);
   await workflow('legacy',[],1);
   await workflow('test',[],null,true);
   await workflow('conflict',[],2);
-  for(const name of ['denied','missing','cancel','restart','late','date','changed','wrongsummary','public','badmember'])await workflow(name,[],null);
+  for(const name of ['denied','missing','cancel','restart','late','date','unselected','ambiguous','changed','wrongsummary','public','badmember'])await workflow(name,[],null);
   console.log('PASS all simulated cases');
 })().catch(err=>{console.error(err);process.exitCode=1;});

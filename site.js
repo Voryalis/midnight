@@ -10,19 +10,28 @@ async function wait(read,msg,ms=8500){
   do{const ok=read();if(ok)return ok;await sleep(100);}while(Date.now()<limit);
   throw Error(msg);
 }
-function pick(re){
-  const hits=seen('button,a,div,li,span,label,p,td,section,input[type=button],input[type=submit]').filter(e=>re.test(text(e)));
+function options(re){
+  const hits=seen('button,a,div,li,span,label,p,td,section,input[type=button],input[type=submit],uni-view,uni-text,uni-button,[role=button],[role=tab],[role=option]').filter(e=>re.test(text(e)));
   const leaves=hits.filter(a=>!hits.some(b=>a!==b&&a.contains(b)));
-  if(leaves.length!==1)return null;
-  const e=leaves[0];
-  return e.closest('button,a,[role=button],[role=tab],label')||e;
+  return [...new Set(leaves.map(e=>{
+    const button=e.closest('button,a,[role=button],[role=tab],[role=option],label,uni-button');
+    return button&&re.test(text(button))?button:e;
+  }))];
+}
+function pick(re){
+  const hits=options(re);
+  return hits.length===1?hits[0]:null;
 }
 function selected(e){
-  for(let i=0;e&&i<3;i++,e=e.parentElement){
-    if(i&&e.children.length>1)break;
-    if(e.matches('[aria-selected=true],[aria-pressed=true],[aria-checked=true],.active,.checked,.selected,.is-selected,.is-active'))return true;
-    const c=getComputedStyle(e).backgroundColor.match(/^rgb[a]?\((\d+),\s*(\d+),\s*(\d+)/);
-    if(c&&+c[1]<110&&+c[2]>150&&+c[3]>150&&Math.abs(c[2]-c[3])<50)return true;
+  if(!e)return false;
+  const label=text(e);
+  // A label and the tile drawing the highlight may be different nodes.
+  // Never borrow a highlight from a group containing other choices.
+  for(let i=0;e&&i<5;i++,e=e.parentElement){
+    if(i&&text(e)!==label)break;
+    if(e.matches('[aria-selected=true],[aria-pressed=true],[aria-checked=true],.active,.checked,.selected,.is-selected,.is-active,.is-checked'))return true;
+    const c=getComputedStyle(e).backgroundColor.match(/^rgba?\((\d+),?\s+(\d+),?\s+(\d+)(?:[,/]\s*([\d.]+))?\)/);
+    if(c&&Number(c[4]??1)>0.5&&+c[1]<110&&+c[2]>150&&+c[3]>150&&Math.abs(c[2]-c[3])<50)return true;
   }
   return false;
 }
@@ -33,10 +42,42 @@ function seminarTile(){
   return pick(/^(?:seminarroomreservation|研讨间预约)$/);
 }
 const slider=()=>/seminarroomappointments|研讨间预约|selectatime|选择时间/.test(currentText())&&readTimes();
-const school=()=>pick(/^徐特立馆$/),floor=()=>pick(/^一层$/);
+const school=()=>pick(/^徐特立馆$/);
+function floor(){
+  const hits=options(/^一层$/).filter(e=>{
+    const parent=text(e.parentElement);
+    return !/review一层floorplan|查看一层平面图/.test(parent)||parent.length>30;
+  });
+  return hits.length===1?hits[0]:null;
+}
 const confirmButton=()=>pick(/^(?:confirm|确定|确认)$/);
 const room=n=>pick(new RegExp('^南[-－]'+n+'[(]'+ROOMS.find(([id])=>id===n)[1]+'人间[)]$'));
-const dateButton=p=>pick(new RegExp('^0?'+Number(p.visit.slice(5,7))+'-0?'+Number(p.visit.slice(8))+'(?:明天|明日|tomorrow)$'));
+// Browser-local captions can lag behind Beijing at midnight. Match the absolute
+// month and day and check the full year again on the application summary.
+const tileDate=/^(?:(\d{4})[-/年])?(\d{1,2})[-/月](\d{1,2})日?(?:today|tomorrow|aftertomorrow|dayaftertomorrow|今天|今日|明天|明日|后天|後天|后日|後日)$/;
+function dateOptions(){
+  return options(tileDate).map(el=>{
+    const [,year,m,d]=text(el).match(tileDate);
+    return {el,year,day:m.padStart(2,'0')+'-'+d.padStart(2,'0')};
+  });
+}
+function dateButton(p){
+  const matches=dateOptions().filter(x=>x.day===p.visit.slice(5)&&(!x.year||x.year===p.visit.slice(0,4)));
+  return matches.length===1?matches[0].el:null;
+}
+function dateSelected(p){
+  const target=dateButton(p);
+  return !!target&&selected(target)&&dateOptions().filter(x=>selected(x.el)).length===1;
+}
+async function chooseDate(p){
+  try{
+    await choose(()=>dateButton(p),'date '+p.visit);
+    check(dateSelected(p),'The date selection is ambiguous.');
+  }catch(e){
+    const choices=dateOptions().map(x=>x.day+(selected(x.el)?' selected':'')).join(', ');
+    throw Error(e.message+' Visible dates: '+(choices||'none recognized')+'.');
+  }
+}
 const ready=()=>!seen('[aria-busy=true],.van-loading,.el-loading-mask').length&&!/加载中|loading\.\.\./.test(currentText());
 const conflict=()=>/该时段已被预约|该时间段已被预约|当前时间段不可预约|thistimeslotisunavailable|thistimeslotisalreadybooked/.test(currentText());
 const request=(p,type,more={})=>browser.runtime.sendMessage({id:p.id,state:p.state,type,...more});
@@ -45,7 +86,13 @@ async function choose(read,name){
   if(!selected(e)){
     check(enabled(e),name+' is disabled.');e.click();await sleep(210);
   }
-  await wait(()=>selected(read())&&ready(),'Cannot verify '+name,3000);
+  try{
+    await wait(()=>selected(read())&&ready(),'Cannot verify '+name,5000);
+  }catch{
+    const current=read();
+    const reason=!current?'control disappeared or is duplicated':!selected(current)?'no selected highlight detected':'page still loading';
+    throw Error('Cannot verify '+name+' ('+reason+').');
+  }
 }
 function readTimes(){
   const m=currentText().match(/(?:starttime|开始时间):?\[?(\d{1,2}:\d{2})\]?(?:endtime|结束时间):?\[?(\d{1,2}:\d{2})/);
@@ -124,9 +171,10 @@ async function regionStep(p){
     tile.click();
     await wait(region,'The seminar room link did not open Region selection.');
   }
-  await choose(school,'徐特立馆');
-  await choose(floor,'一层');
-  await choose(()=>dateButton(p),'Tomorrow '+p.visit);
+  await chooseDate(p);
+  await choose(school,'campus 徐特立馆');
+  await choose(floor,'floor 一层');
+  if(!dateSelected(p))await chooseDate(p);
   let seed;
   for(const n of p.rooms){
     if(!room(n)&&enabled(pick(/^(?:查看更多|viewmore|seemore|more)$/))){
@@ -137,8 +185,9 @@ async function regionStep(p){
   }
   check(seed,'No eligible rooms on the region screen.');
   await choose(()=>room(seed),'南-'+seed);
-  const c=confirmButton();
-  return advance(p,c,{},()=>region()&&selected(school())&&selected(floor())&&selected(dateButton(p))&&selected(room(seed))&&confirmButton()===c);
+  const c=check(confirmButton(),'Missing or duplicate region Confirm button.');
+  check(selected(school())&&selected(floor())&&dateSelected(p)&&selected(room(seed)),'Campus, floor, date or room changed before region confirmation.');
+  return advance(p,c,{},()=>region()&&selected(school())&&selected(floor())&&dateSelected(p)&&selected(room(seed))&&confirmButton()===c);
 }
 async function roomStep(p){
   await wait(slider,'Time slider not found. Check the appointment page.');
@@ -146,7 +195,7 @@ async function roomStep(p){
     const b=check(room(n),'Missing 南-'+n);
     if(!enabled(b))continue;
     await choose(()=>room(n),'南-'+n);
-    await choose(()=>dateButton(p),p.visit);
+    await chooseDate(p);
     await sleep(180);
     if(conflict()||!enabled(room(n)))continue;
     if(!await setIntervalOnPage(p))continue;
@@ -154,7 +203,7 @@ async function roomStep(p){
     if(conflict())continue;
     const c=confirmButton();
     const verify=()=>{
-      const t=readTimes();return ready()&&selected(dateButton(p))&&enabled(room(n))&&selected(room(n))&&
+      const t=readTimes();return ready()&&dateSelected(p)&&enabled(room(n))&&selected(room(n))&&
         ROOMS.filter(([i])=>selected(room(i))).length===1&&t&&t[0]===minutes(p.start)&&t[1]===minutes(p.end)&&
         !conflict()&&enabled(c)&&confirmButton()===c;
     };
@@ -300,6 +349,6 @@ browser.runtime.onMessage.addListener(message=>{
       else break;
     }
   }catch(e){
-    if(p)await request(p,'stop',{why:p.state==='sent'?'Submission unverified. Check 我的预约.':e.message.slice(0,180)});
+    if(p)await request(p,'stop',{why:p.state==='sent'?'Submission unverified. Check 我的预约.':(p.preview?'Preview':'Booking')+' · '+p.state+' · '+p.visit+'\n'+e.message.slice(0,240)});
   }
 })();

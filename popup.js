@@ -20,13 +20,14 @@ async function load(initial=false){
     const {template}=await browser.storage.session.get('template');
     if(template)for(const k of keys)$(k).value=k==='ids'?template.ids.join('\n'):template[k];
     if(settings)for(const k of ['start','end'])$(k).value=settings[k];
-    $('setup').open=!entry;$('participant').open=!!entry&&!template;
+    $('setup').open=!entry;$('participant').open=false;
   }
   locked=!!job;
   const plan=job||calendar(Date.now());
   displayDate=plan.visit;
   $('release').textContent=bjDate(plan.at)+(plan.preview?' · test':' · 00:00');
   $('visit').textContent=plan.visit;
+  $('preview').textContent='Test '+calendar(Date.now(),true).visit+' without submitting';
   draw();$('site').textContent=entry||'No reservation page saved.';
   for(const name of ['arm','preview','start','end','save','forget',...keys])$(name).disabled=locked;
   $('cancel').hidden=!job||job.state==='sent';
@@ -51,7 +52,7 @@ $('save').onclick=async()=>{
     const valid=await browser.tabs.sendMessage(tab.id,{type:'region'}).catch(()=>false);
     if(valid!==true)throw Error('Open the booking home page or Region selection. Reload it after installing the extension.');
     await browser.storage.local.set({entry,last:'Page saved. Test before arming.'});
-    $('setup').open=false;$('participant').open=true;await load();
+    $('setup').open=false;$('participant').open=false;await load();
   }catch(e){say(e.message);}
 };
 async function send(type){
@@ -69,6 +70,7 @@ async function send(type){
     await load();
   }catch(e){say(e.message);}
 }
+$('statusTab').onclick=()=>browser.tabs.create({url:browser.runtime.getURL('status.html')});
 $('settings').onsubmit=e=>{e.preventDefault();send('arm');};
 $('preview').onclick=()=>send('preview');$('cancel').onclick=()=>send('cancel');
 browser.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&(changes.job||changes.last||changes.entry))load();});

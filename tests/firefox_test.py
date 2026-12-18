@@ -15,7 +15,7 @@ from selenium.webdriver.firefox.service import Service
 from selenium.webdriver.support.ui import WebDriverWait
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = ['manifest.json','plan.js','background.js','site.js','opening.html','popup.css','popup.js','popup.html']
+PACKAGE = ['manifest.json','plan.js','background.js','site.js','opening.html','popup.css','popup.js','popup.html','status.html','status.css','status.js']
 
 class Page(BaseHTTPRequestHandler):
     def do_GET(self):
