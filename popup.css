@@ -1,0 +1,15 @@
+*{box-sizing:border-box}body{width:380px;padding:20px;margin:0;font:14px/1.5 system-ui,sans-serif;color:#193442;background:#f8faf8}
+header,section div,.grid{display:flex;align-items:center;justify-content:space-between;gap:8px}header{color:#17665b;font-size:11px;font-weight:650;letter-spacing:1px}
+h1{font-size:25px;line-height:1.2;letter-spacing:-.7px;margin:12px 0 16px}
+section{padding:10px 12px;border:1px solid #d5e4dc;background:#e8f4ee;border-radius:10px}section div+div{margin-top:5px}
+.grid{margin-top:14px}label{min-width:0;font-size:13px;font-weight:600;flex:1}label:last-child{flex:.65}
+button,input,textarea,select{width:100%;border:1px solid #bfceca;border-radius:7px;background:white;color:inherit;padding:8px 6px;font:inherit;margin:5px 0}
+button,summary{cursor:pointer;font-weight:600}button:hover{border-color:#0c6150}button:disabled{opacity:.55;cursor:default}
+#arm{background:#11584c;color:#fff;padding:11px}#cancel{color:#923e1c}#rooms{margin:8px 0;color:#145850;font-weight:600}
+details{border-block:1px solid #d4dfd9;padding:9px 0}small,footer{display:block;color:#546a72;overflow-wrap:anywhere;font-size:12px}footer{margin-top:10px}
+#message{font-size:13px;overflow-wrap:anywhere;white-space:pre-line}#message:empty{display:none}
+#items label{display:block;overflow-wrap:anywhere;padding:3px}input[type=checkbox]{width:auto;margin-right:8px;accent-color:#11584c}
+
+textarea{resize:vertical} details label{display:block}details>label:first-of-type{margin-top:8px}#participant[open]{max-height:300px;overflow:auto}#participant summary{position:sticky;top:0;background:#f8faf8}#participant .grid{margin-top:0}
+
+html{width:380px;max-height:590px;overflow-y:auto}body{max-width:100%;padding:16px}input[type=time]{font-size:12px;padding:8px 2px}.grid label:last-child{flex:.57}#participant[open]{max-height:236px}

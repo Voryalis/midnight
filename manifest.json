@@ -1,0 +1,44 @@
+{
+  "manifest_version": 3,
+  "name": "BIT Midnight Rooms · Firefox",
+  "description": "One scheduled seminar-room attempt at 徐特立馆, using the current browser session.",
+  "version": "0.4.0",
+  "permissions": [
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://seat.lib.bit.edu.cn/*",
+    "http://seat.lib.bit.edu.cn/*"
+  ],
+  "background": {
+    "scripts": [
+      "plan.js",
+      "background.js"
+    ],
+    "persistent": false
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "BIT room reservation"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://seat.lib.bit.edu.cn/*",
+        "http://seat.lib.bit.edu.cn/*"
+      ],
+      "js": [
+        "plan.js",
+        "site.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "bit-midnight-rooms@local.invalid",
+      "strict_min_version": "140.0"
+    }
+  }
+}
