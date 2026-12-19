@@ -1,4 +1,10 @@
-# BIT Midnight Rooms for Firefox
+# BIT Midnight Rooms
+
+**Helium and Chromium** · [Setup and alarm test](chromium/README.md) · [Download ZIP](https://github.com/Voryalis/midnight/archive/refs/heads/main.zip). Extract the archive and select the `chromium` subfolder in **Load unpacked**. Version 0.5.0 passed offline simulations. Live booking remains unverified.
+
+**Firefox** · Use the root `manifest.json` and the instructions below. Arm only one browser at a time.
+
+## Firefox
 
 Midnight schedules one seminar room reservation attempt at BIT’s 徐特立馆. Arm it on the 1st and it opens the booking page at midnight on the 2nd, Beijing time, to request the 3rd.
 
