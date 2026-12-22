@@ -43,7 +43,9 @@ function mount({
     return (
       '<div><button id="other" class="' +
       (date ? '' : 'selected') +
-      '">12-01 Today</button><button id="date" class="' +
+      '">' +
+      (stamp.endsWith('-12-01') ? '11-30' : '12-01') +
+      ' Today</button><button id="date" class="' +
       (date ? 'selected' : '') +
       '">' +
       stamp.slice(5) +

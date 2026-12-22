@@ -50,7 +50,7 @@ async function test() {
       if (req.method() !== 'GET' || req.url() !== home.split('#')[0]) return route.abort();
       requests++;
       return route.fulfill({
-        contentType: 'text/html',
+        contentType: 'text/html; charset=utf-8',
         body:
           '<!doctype html><html><body><script>' +
           fixture +
@@ -70,6 +70,7 @@ async function test() {
     const tab = await context.newPage();
     await tab.goto(home);
     await settings.bringToFront();
+    assert.equal(await tab.evaluate(() => document.characterSet), 'UTF-8');
     await settings.click('#save');
     await checkMessage('BIT page saved');
     await settings.click('#preview');
