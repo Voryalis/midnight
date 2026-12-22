@@ -1,0 +1,3 @@
+extension/core.js linguist-generated=true
+extension/core_bg.wasm binary linguist-generated=true
+extension/*.png binary

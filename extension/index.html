@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ziye · BIT seminar rooms</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="core.js"></script>
+    <script defer src="shared.js"></script>
+    <script defer src="settings.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>
+          <svg aria-hidden="true" width="36" height="36" viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="18" fill="#11594f" />
+            <path fill="#d2f2ca" d="M22 6a12 12 0 1 0 8 15A11 11 0 0 1 22 6" />
+            <path fill="#fff" d="m26 6 1.4 4.6L32 12l-4.6 1.4L26 18l-1.4-4.6L20 12l4.6-1.4z" /></svg
+          >Ziye <span lang="zh">子夜</span>
+        </h1>
+        <div class="clock">Beijing <time id="clock">--:--:--</time></div>
+      </header>
+      <section class="schedule" aria-label="Schedule">
+        <div>
+          <p class="caption">BIT SEMINAR ROOMS</p>
+          <h2 lang="zh">徐特立馆 <span> / 一层</span></h2>
+        </div>
+        <div>
+          <p id="releaseLabel">Next attempt · 00:00</p>
+          <strong id="release">—</strong>
+        </div>
+        <div>
+          <p>Visit date</p>
+          <strong id="visit">—</strong>
+        </div>
+      </section>
+      <div class="columns">
+        <form autocomplete="off" id="settings">
+          <section>
+            <div class="line">
+              <h2>Booking page</h2>
+              <a href="https://seatlib.bit.edu.cn/h5/index.html#/home" target="_blank" rel="noopener"
+                >Open BIT ↗︎</a
+              >
+            </div>
+            <p id="site">
+              Sign in and keep one booking home or Region selection tab open in this window.
+            </p>
+            <button id="save" type="button">Find and save BIT tab</button>
+          </section>
+          <section>
+            <div class="line">
+              <h2>Reservation time</h2>
+              <small>1–4 hours · Beijing</small>
+            </div>
+            <div class="grid">
+              <label>Start<input id="start" type="time" required value="18:00" /></label>
+              <label>End<input id="end" type="time" required value="21:00" /></label>
+              <div><span class="label">People</span><output id="people" for="ids"></output></div>
+            </div>
+            <p class="order">Room order <strong id="rooms"></strong></p>
+          </section>
+          <details id="participant">
+            <summary>Participants and application <small id="count"></small></summary>
+            <label
+              >Other member IDs <small>2–7, excluding you</small
+              ><textarea
+                id="ids"
+                rows="2"
+                spellcheck="false"
+                placeholder="Separate IDs with spaces or new lines"
+              ></textarea>
+            </label>
+            <label>Topic<input type="text" id="topic" /></label>
+            <label>Application content<textarea id="content" rows="2"></textarea></label>
+            <div class="grid two">
+              <label>Phone<input id="phone" type="tel" /></label
+              ><label
+                >Public<select id="public">
+                  <option value="">Choose</option>
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                </select></label
+              >
+            </div>
+            <p>
+              Use IDs of attendees only. Details stay in this browser session until cleared or restarted.
+              A live run sends them to BIT.
+            </p>
+            <button id="forget" type="button">Forget details</button>
+          </details>
+          <div class="actions">
+            <button type="button" id="preview">Preview tomorrow</button>
+            <button type="button" id="arm" class="primary">Arm midnight attempt</button>
+            <button type="button" id="cancel" hidden>Cancel attempt</button>
+          </div>
+          <p id="hint"></p>
+        </form>
+        <aside>
+          <section aria-live="polite">
+            <div class="line">
+              <h2>Status</h2>
+              <strong id="state">Checking…</strong>
+            </div>
+            <p id="message">Checking the scheduler…</p>
+            <p id="zone"></p>
+          </section>
+          <section>
+            <h2>Alarm test</h2>
+            <p>Check whether Chromium wakes the extension. This test never contacts BIT.</p>
+            <button type="button" id="probe">Test alarm in 45 seconds</button>
+          </section>
+          <section>
+            <div class="line">
+              <h2>Activity</h2>
+              <button class="link" id="copy" type="button">Copy log</button>
+            </div>
+            <ol id="events"></ol>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        Keep the browser running, the computer awake and BIT signed in. Restarting or reloading the
+        extension cancels a scheduled attempt. Check <span lang="zh">我的预约</span> for the result.
+      </footer>
+    </main>
+  </body>
+</html>

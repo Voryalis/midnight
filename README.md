@@ -1,52 +1,67 @@
-# BIT Midnight Rooms
+# Ziye · 子夜
 
-**Helium and Chromium** · [Setup and alarm test](chromium/README.md) · [Download ZIP](https://github.com/Voryalis/midnight/archive/refs/heads/main.zip). Extract the archive and select the `chromium` subfolder in **Load unpacked**. Version 0.5.0 passed offline simulations. Live booking remains unverified.
+Ziye schedules **one seminar room booking attempt at Beijing midnight** for BIT’s 徐特立馆, 一层. The Chromium extension includes a Rust controller compiled to WebAssembly. Helium users can load it directly.
 
-**Firefox** · Use the root `manifest.json` and the instructions below. Arm only one browser at a time.
+**0.6.0** · Chromium 120+ · Local clock in UTC+8 · Independent project
 
-## Firefox
+## Install
 
-Midnight schedules one seminar room reservation attempt at BIT’s 徐特立馆. Arm it on the 1st and it opens the booking page at midnight on the 2nd, Beijing time, to request the 3rd.
+1. Download this branch as a ZIP and extract it to a permanent directory. Disable any other Midnight build before scheduling.
+2. In Helium or Chromium, open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the **extension** directory containing `manifest.json`. A standalone Ziye ZIP contains the same files in a folder named after the version.
+3. Click the Ziye moon icon to open settings. Choose **Test alarm in 45 seconds**. Close settings and leave Chromium running. The extension should reopen settings and show the measured delay. This test never contacts BIT.
+4. Sign in at [BIT booking home](https://seatlib.bit.edu.cn/h5/index.html#/home) in a regular window. Refresh if it was open before installation. Leave one booking home or Region selection tab in that window. In Ziye, click **Find and save BIT tab**.
+5. Check the hours and click **Preview tomorrow**. It clicks the two navigation confirmations, checks the application summary and stops before adding members or submitting. The default interval is 18:00–21:00 Beijing time.
 
-**Status** · Firefox 140+ prototype. Tests use simulated browser APIs and booking forms. Compatibility with the live BIT website and Firefox has yet to be verified.
+## Schedule
 
-## Load and test
+Enter 2–7 distinct attending member IDs, excluding yourself, the actual topic, application content, phone and Public choice. Review the visit date, then click **Arm midnight attempt** once. Check for **Armed · alarm verified**. Keep the computer awake, Chromium running, BIT reachable and your session signed in. Restarting Chromium, disabling or reloading the extension cancels a pending booking.
 
-1. [Download the source](https://github.com/Voryalis/midnight/archive/refs/heads/main.zip) and extract it, or clone the repository. Open `about:debugging` in Firefox, choose **This Firefox → Load Temporary Add-on**, and select `manifest.json` in the project folder. Firefox removes temporary extensions on restart. After restarting, load the manifest again and reenter the participant details.
-2. In a regular Firefox window without a container, open [BIT Library](https://lib.bit.edu.cn/), go to **研讨间预约** and sign in on the university’s secure page. On **Region selection**, look for 徐特立馆. Refresh once if this tab was already open when you loaded the add-on.
-3. Open **BIT Midnight Rooms** under Firefox’s extensions icon. Under **Booking page setup** select **Use current Region selection page**. Allow access to seat.lib.bit.edu.cn if requested. If the prompt closes the popup, reload the page and repeat the save step. The extension saves the page path and simple hash route, excluding query parameters.
-4. Choose start and end times. Select **Test tomorrow’s form without submitting**. The test opens a tab and clicks the two navigation buttons labeled Confirm, stopping on the participant form. It uses tomorrow’s date and a minimum party size of three if the member list is empty. It does not click Add or Appointment now.
-5. Check the room, date and hours in the new tab. Reopen the add-on to read its status. A successful test verifies navigation only. It cannot verify that BIT will accept your IDs or final reservation. If the test stops, check the status before arming. Redact personal details and login codes from any screenshot you share.
+| Armed in Beijing | Attempt | Visit | Immediate preview |
+| --- | --- | --- | --- |
+| December 23 | December 24 at 00:00 | December 25 | December 24 |
 
-## Arm one booking
+The room order is **南-1 → 南-2 → 南-9 → 南-8 → 南-7**. The configured capacities are 6, 5, 5, 8 and 8 including the applicant. Ziye skips missing, disabled, undersized and explicitly conflicting choices. Ambiguous selections, sign-in or verification prompts, unsupported controls and mismatched summaries stop the attempt. It never substitutes different hours. The interval must be 1–4 hours within one day.
 
-1. In **Participants and application**, enter 2–7 distinct IDs for the people attending with you. Omit your own ID. Separate IDs with spaces or new lines. Enter the actual topic, application content and phone number. Pick **Yes** or **No** for Public.
-2. Choose a start and end time 1–4 hours apart. Check the two dates in the panel. **Arm one midnight attempt** authorizes one final submission for these details. If armed on the 1st in Beijing, the page opens at 00:00 on the 2nd and the target visit is the 3rd. It will not repeat on future days.
-3. You can close the popup and the original tab. Leave Firefox running, signed in and online, and keep the computer awake. Do not restart Firefox, disable the extension or reload it before the run. Use **Cancel scheduled attempt** to disarm before submission.
-4. After the run check **我的预约** on the site. If the outcome is uncertain, check there before making another booking. Browser timers and the network may delay the attempt. No reservation or queue position is guaranteed.
+Select **Cancel attempt** before final authorization to disarm. Once authorized, the final click cannot be repeated by that job. If the result is unclear, check **我的预约** before trying again. Only use automation where permitted. The actual opening time, live BIT markup, acceptance and queue order are unverified.
 
-## Room choice and stops
+## If an attempt stops
 
-The order is 南-1 (6), 南-2 (5), 南-9 (5), 南-8 (8), 南-7 (8). Capacity includes the applicant. Rooms with insufficient space, disabled controls or recognized time conflicts are skipped. The requested hours never shift to a different slot. If the time is shown only by an ambiguous slider color, the extension cannot infer availability from that color.
+| Activity or status | What to check |
+| --- | --- |
+| Alarm missing | Cancel, test the alarm, then arm again while the browser is running. |
+| Standby tab ready | Leave the local tab open. Navigation waits until midnight. |
+| Page or login missing | Check BIT access and VPN routing in this browser. Sign in again, refresh, save the tab and preview. |
+| Slider stopped short | Check the displayed start and end labels, the browser time zone and the hours BIT allows. A cap at 18:00 cannot produce an interval ending at 21:00. |
+| Application mismatch | Compare the building, room, date and hours in the booking tab. No final click is authorized on a mismatch. |
+| Submission unverified | Check 我的预约. Do not rely on the extension badge alone. |
 
-The extension checks the date, selected room, times, summary, visible growth of the member list, filled fields and Public choice. It does not verify identities independently. A missing control, unexpected layout, expired login, unsupported slider, verification screen, unconfirmed member or ambiguous response can stop the run. It will not retry a final click. If the alarm arrives over one minute late it skips that run.
+The most recent 32 activity entries include Beijing timestamps. **Copy log** copies them. Review logs before sharing. The saved URL drops query parameters and sign-in callbacks are excluded. Participant fields stay in extension session storage and can be removed with **Forget details**. Live entry of personal details requires HTTPS. No cookie permission, telemetry, stored passwords or external runtime dependencies.
 
-The extension can access only the booking host seat.lib.bit.edu.cn over HTTP and HTTPS. It requires HTTPS on the participant screen before providing personal information. It cannot run on another host, a DingTalk-only mini app or a different desktop workflow. The timer uses midnight Beijing time. The library’s release time has yet to be independently verified. Use only if permitted under the library’s rules.
+## Implementation and tests
 
-## Data
+- Rust plans the dates, validates the application and capacity, gates the alarm and state transitions, and drives the page workflow including bounded slider calibration. The JavaScript adapter handles Chromium APIs, the settings page and DOM events.
+- A wake alarm prepares a local tab up to 12 seconds before release. A worker timer, standby timer and midnight alarm share a serialized release check. Starts over 60 seconds late are skipped. A running attempt expires after 100 seconds.
+- Page waits observe DOM changes. Slider gestures use fresh time labels and prefer touch events for Vant. Each confirmation rechecks the visible selection. There is no request flooding or direct access to private booking endpoints.
 
-The extension uses the browser login already on the site. It has no cookie permission and no external analytics. The saved page path, requested times, party size, scheduled state and result are local. Member IDs, topic, application text, phone and Public choice are held in extension session storage. Use **Forget details** after the run to clear them. They also clear on Firefox restart. A live booking sends them to BIT. Keep real member IDs, phone numbers, login links and session data out of commits, issues and pull requests.
-
-## Offline verification
-
-From the repository root, use Node.js 20 or later. No dependencies need to be installed.
+The prebuilt `extension/core.js` and `extension/core_bg.wasm` are included. Rebuild them after changing Rust with a stable Rust toolchain, the WebAssembly target and the matching wasm-bindgen CLI.
 
 ```sh
-node tests/test.cjs
+rustup target add wasm32-unknown-unknown
+cargo install wasm-bindgen-cli --version 0.2.114 --locked --bin wasm-bindgen
+sh scripts/build.sh
+cargo test --locked
+cargo clippy --locked --target wasm32-unknown-unknown -- -D warnings
 ```
 
-After a code change, click **Reload** in Firefox’s temporary add-on list and refresh the booking page before testing.
+With Node.js 24 and Playwright installed locally, run the browser checks from the repository root.
 
-Tests use synthetic values and fake browser APIs. No live requests are sent. They exercise the calendar, length and capacity checks, scheduling, duplicate alarm handling, room fallback, test mode, participant entry and refusal to submit after mismatches. These tests do not exercise a real extension installation or the university’s JavaScript.
+```sh
+npm ci --ignore-scripts
+npx playwright install chromium
+npm test
+npm run test:extension
+```
 
-[Mozilla temporary installation instructions](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/) · [Firefox session storage](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/storage/session)
+The worker tests simulate the Chromium APIs. Browser tests render synthetic pages with generated participant data. The installation test loads the unpacked extension in a disposable profile with DNS blocked and intercepts the booking page locally. It checks a preview, cancellation, standby and the 45-second alarm. No test makes a real reservation.
+
+To compare local preview times with Chromium 0.5.0, check out commit `375e401` in a separate directory and run `node tests/browser.cjs /path/to/old/checkout/chromium`. This measures a rendered form with range inputs from script injection to preview completion. It excludes server latency and does not predict queue position.

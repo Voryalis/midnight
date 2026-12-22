@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "Ziye · 子夜",
+  "description": "Schedule one Beijing midnight attempt for a BIT seminar room at 徐特立馆. Preview the room, date and hours first.",
+  "version": "0.6.0",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "alarms",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://seatlib.bit.edu.cn/*",
+    "https://seat.lib.bit.edu.cn/*",
+    "http://seat.lib.bit.edu.cn/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "Ziye · BIT seminar rooms",
+    "default_icon": {
+      "16": "icon16.png",
+      "32": "icon32.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  "options_page": "index.html",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://seatlib.bit.edu.cn/*",
+        "https://seat.lib.bit.edu.cn/*",
+        "http://seat.lib.bit.edu.cn/*"
+      ],
+      "exclude_matches": [
+        "*://seatlib.bit.edu.cn/api/cas/*",
+        "*://seat.lib.bit.edu.cn/api/cas/*"
+      ],
+      "js": [
+        "core.js",
+        "shared.js",
+        "dom.js",
+        "site.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "core_bg.wasm"
+      ],
+      "matches": [
+        "https://seatlib.bit.edu.cn/*",
+        "https://seat.lib.bit.edu.cn/*",
+        "http://seat.lib.bit.edu.cn/*"
+      ]
+    }
+  ],
+  "icons": {
+    "16": "icon16.png",
+    "32": "icon32.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  }
+}
